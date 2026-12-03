@@ -39,6 +39,9 @@ main{position:relative;z-index:2;max-width:1040px;margin:0 auto;padding:0 16px 8
 header.top{text-align:center;padding:34px 0 8px}
 .kicker{font-family:"Cormorant SC",serif;letter-spacing:.3em;font-size:13px;color:var(--muted);text-transform:uppercase;margin:0 0 12px}
 h1{font-weight:600;font-size:clamp(32px,5vw,52px);line-height:1.1;margin:0;color:var(--gold2);text-shadow:0 0 30px rgba(228,195,122,.22)}
+.title-orn{display:block;margin:8px auto 0;width:min(460px,82vw)}
+.title-orn img{display:block;width:100%;height:auto;aspect-ratio:1796/294}
+
 .note{display:inline-block;margin:14px auto 0;font:italic 16px "Cormorant Garamond",serif;color:var(--gold);border:1px dashed rgba(196,163,90,.5);border-radius:999px;padding:3px 14px}
 .cards{display:flex;flex-direction:column;align-items:center;gap:56px;margin-top:30px}
 
@@ -182,6 +185,7 @@ html[data-lang=ru] #wheelsvg .lab-ru,html[data-lang=en] #wheelsvg .lab-en{displa
   header.top{flex:none;padding:12px 0 4px}
   header.top .kicker{margin:0 0 6px;font-size:12px}
   header.top h1{font-size:clamp(28px,3.6vh,44px)}
+  header.top .title-orn{margin-top:4px}
   .layout{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.22fr) minmax(360px,.88fr);grid-template-rows:minmax(0,1fr) auto auto;column-gap:28px;row-gap:2px;align-items:stretch}
   #wheel{grid-column:1;grid-row:1;width:auto;max-width:none;margin:0;min-height:0;height:auto;display:flex;align-items:center;justify-content:center}
   #wheelsvg{width:100%;height:100%;max-width:100%;max-height:100%}
@@ -244,6 +248,7 @@ html[data-lang=ru] #wheelsvg .lab-ru,html[data-lang=en] #wheelsvg .lab-en{displa
 <header class="top">
   <p class="kicker" data-i18n="kicker">Эльфский календарь</p>
   <h1 data-i18n="h1">Колесо года</h1>
+  <div class="title-orn" aria-hidden="true"><img src="assets/title-divider.webp" alt="" width="1796" height="294"></div>
 </header>
 <div class="layout">
 <section id="wheel" aria-label="Колесо года" data-i18n-aria="wheelAria">
