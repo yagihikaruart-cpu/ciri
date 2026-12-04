@@ -68,12 +68,15 @@ svg.focus .link.hi path.vine{stroke-width:3.4px}
 /* info card */
 #card{position:absolute;right:14px;top:14px;z-index:5;width:min(400px,calc(100vw - 28px));max-height:calc(100% - 28px);overflow:auto;background:
    linear-gradient(180deg,rgba(243,223,163,.06),transparent 30%),var(--panel);
-  border:1px solid rgba(196,163,90,.45);border-radius:16px;padding:18px 18px 16px;box-shadow:0 14px 40px rgba(0,0,0,.55);
+  border:1px solid rgba(196,163,90,.45);border-radius:16px;padding:22px 18px 16px 22px;box-shadow:0 14px 40px rgba(0,0,0,.55);
   transform:translateX(110%);opacity:0;transition:transform .35s ease,opacity .35s}
 #card.open{transform:none;opacity:1}
 #card .close{position:absolute;right:10px;top:6px;background:none;border:0;color:var(--muted);font-size:28px;cursor:pointer;line-height:1}
 #card .head{display:flex;gap:14px;align-items:flex-start} #card .head>div:last-child{min-width:0;flex:1}
-#card .ph{width:104px;height:104px;flex:none;filter:drop-shadow(0 0 6px var(--c,#c4a35a))}#card .ph svg{width:100%;height:100%;display:block}
+#card .ph{width:104px;height:104px;flex:none;position:relative;overflow:visible}
+/* Oversized SVG keeps the wreath at 104px while the soft house-coloured glow fades before any box edge.
+   No CSS drop-shadow: it was tracing the clipped square silhouette and made the halo too strong. */
+#card .ph svg{position:absolute;left:50%;top:50%;width:135%;height:135%;transform:translate(-50%,-50%);overflow:visible;display:block;pointer-events:none}
 #card h2{margin:0;font-size:clamp(18px,2.2vw,25px);line-height:1.15;color:var(--gold2);overflow-wrap:break-word;hyphens:manual}
 #card .orig{font-style:italic;color:var(--muted);font-size:15px;margin-top:3px}
 #card .chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 6px}
@@ -292,59 +295,62 @@ function frameGlowColor(col,k){
   if(c==='#000000') return '#D0D5DE'; /* light silver halo so black frames read on the dark page */
   return col; /* light glow in the frame's own colour */
 }
-function frameGlow(n,col){
+function frameGlow(n,col,pfx){
   /* Soft halo drawn behind the sharp frame. Huge filter region so the blur is never clipped.
-     Black frames keep the v3 light contour + silver glow. Coloured frames: own-colour glow only, no outline. */
+     Black frames keep the v3 light contour + silver glow. Coloured frames: own-colour glow only, no outline.
+     pfx: unique id prefix for the card copy (avoids clashing with the tree node; slightly softer glow). */
   const k=frameKind(n);
   const gcol=frameGlowColor(col,k);
+  const id=pfx||n.id;
+  const card=!!pfx;
   if(k==='moon'||k==='sun') return ''; /* already have a radial aura */
-  if(k==='simple') return aura('ag'+n.id,gcol,1.95,.24);
+  if(k==='simple') return aura('ag'+id,gcol,1.95,card?.16:.24);
   const href=k==='nimla'?NIMLA_FRAME_HREF:k==='fionnara'?FIONNARA_FRAME_HREF:BORDER_HREF;
   const box=k==='nimla'?NIMLA_FRAME:k==='fionnara'?FIONNARA_FRAME:BORDER;
   const c=(col||'').toLowerCase();
   const isBlack=c==='#000000';
-  const blur=isBlack?0.24:0.18;
-  const slope=isBlack?0.9:0.55;
-  let f=`<filter id="fg${n.id}" color-interpolation-filters="sRGB" filterUnits="objectBoundingBox" primitiveUnits="userSpaceOnUse" x="-1" y="-1" width="3" height="3"><feFlood flood-color="${gcol}" result="flood"/><feComposite in="flood" in2="SourceGraphic" operator="in" result="tinted"/><feGaussianBlur in="tinted" stdDeviation="${blur}" result="blur"/><feComponentTransfer in="blur" result="glow"><feFuncA type="linear" slope="${slope}"/></feComponentTransfer>`;
+  const blur=isBlack?(card?0.20:0.24):(card?0.15:0.18);
+  const slope=isBlack?(card?0.7:0.9):(card?0.32:0.55);
+  let f=`<filter id="fg${id}" color-interpolation-filters="sRGB" filterUnits="objectBoundingBox" primitiveUnits="userSpaceOnUse" x="-1" y="-1" width="3" height="3"><feFlood flood-color="${gcol}" result="flood"/><feComposite in="flood" in2="SourceGraphic" operator="in" result="tinted"/><feGaussianBlur in="tinted" stdDeviation="${blur}" result="blur"/><feComponentTransfer in="blur" result="glow"><feFuncA type="linear" slope="${slope}"/></feComponentTransfer>`;
   if(isBlack){
-    f+=`<feFlood flood-color="#E6E9EF" result="rimFlood"/><feComposite in="rimFlood" in2="SourceGraphic" operator="in" result="rimSrc"/><feMorphology in="rimSrc" operator="dilate" radius="0.016" result="rimDilate"/><feComposite in="rimDilate" in2="rimSrc" operator="out" result="rimHard"/><feGaussianBlur in="rimHard" stdDeviation="0.01" result="rimSoft"/><feComponentTransfer in="rimSoft" result="rim"><feFuncA type="linear" slope="0.7"/></feComponentTransfer><feMerge><feMergeNode in="glow"/><feMergeNode in="rim"/></feMerge>`;
+    f+=`<feFlood flood-color="#E6E9EF" result="rimFlood"/><feComposite in="rimFlood" in2="SourceGraphic" operator="in" result="rimSrc"/><feMorphology in="rimSrc" operator="dilate" radius="0.016" result="rimDilate"/><feComposite in="rimDilate" in2="rimSrc" operator="out" result="rimHard"/><feGaussianBlur in="rimHard" stdDeviation="0.01" result="rimSoft"/><feComponentTransfer in="rimSoft" result="rim"><feFuncA type="linear" slope="${card?0.55:0.7}"/></feComponentTransfer><feMerge><feMergeNode in="glow"/><feMergeNode in="rim"/></feMerge>`;
   }else{
     f+=`<feMerge><feMergeNode in="glow"/></feMerge>`;
   }
-  f+=`</filter><image href="${href}" x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" preserveAspectRatio="none" filter="url(#fg${n.id})"/>`;
+  f+=`</filter><image href="${href}" x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" preserveAspectRatio="none" filter="url(#fg${id})"/>`;
   return f;
 }
-function frameMarkup(n,col,u){
-  const k=frameKind(n),g=n.gene;let s=frameGlow(n,col);
+function frameMarkup(n,col,u,pfx){
+  const k=frameKind(n),g=n.gene,id=pfx||n.id;let s=frameGlow(n,col,pfx);
   if(k==='fionnara'){
     s+=`<image href="${FIONNARA_FRAME_HREF}" x="${FIONNARA_FRAME.x}" y="${FIONNARA_FRAME.y}" width="${FIONNARA_FRAME.w}" height="${FIONNARA_FRAME.h}" preserveAspectRatio="none"/>`;
     if(FIONNARA_RING) s+=`<circle r="1.03" fill="none" stroke="#c9a060" stroke-width=".035"/>`;
   }else if(k==='nimla'){
     s+=`<image href="${NIMLA_FRAME_HREF}" x="${NIMLA_FRAME.x}" y="${NIMLA_FRAME.y}" width="${NIMLA_FRAME.w}" height="${NIMLA_FRAME.h}" preserveAspectRatio="none"/>`;
   }else if(k==='sun'){
-    s+=aura('ag'+n.id,'#ffd36b',2.15,.28);
+    s+=aura('ag'+id,'#ffd36b',2.15,.28);
     s+=rays(64,1.2,.22,.36,.04);
     s+=`<circle r="1.07" fill="none" stroke="${GOLD}" stroke-width=".022" opacity=".8"/>`;
   }else if(k==='moon'){
-    s+=aura('ag'+n.id,'#a9bcff',1.85,.24);
+    s+=aura('ag'+id,'#a9bcff',1.85,.24);
     s+=`<path d="${arc(1.3,-84,-24)}" fill="none" stroke="${GOLD}" stroke-width=".028"/><path d="${arc(1.3,6,160)}" fill="none" stroke="${GOLD}" stroke-width=".028"/><path d="${arc(1.3,198,276)}" fill="none" stroke="${GOLD}" stroke-width=".028"/>`;
     s+=`<path d="${arc(1.19,200,262)}" fill="none" stroke="${GOLD}" stroke-width=".02" stroke-dasharray=".07 .05" opacity=".8"/><path d="${arc(1.19,6,150)}" fill="none" stroke="${GOLD}" stroke-width=".02" stroke-dasharray=".07 .05" opacity=".8"/>`;
     s+=`<path d="${arc(1.4,-68,40)}" fill="none" stroke="${GOLD}" stroke-width=".03" stroke-dasharray=".008 .075" stroke-linecap="round"/>`;
-    s+=`<circle cy="-1.3" r=".26" style="fill:var(--halo)" stroke="${GOLD}" stroke-width=".03"/>`+crescent('mc1'+n.id,0,-1.28,.15,-90,.6)+star4(0.02,-1.4,.09);
+    s+=`<circle cy="-1.3" r=".26" style="fill:var(--halo)" stroke="${GOLD}" stroke-width=".03"/>`+crescent('mc1'+id,0,-1.28,.15,-90,.6)+star4(0.02,-1.4,.09);
     const [lx,ly]=pol(1.3,178);
     s+=`<circle cx="${f2(lx)}" cy="${f2(ly)}" r=".24" style="fill:var(--halo)" stroke="${GOLD}" stroke-width=".03"/>`+star4(lx,ly,.15);
-    s+=crescent('mc2'+n.id,.95,.95,.42,38,.55)+star4(.7,.8,.15)+star4(-.95,-.98,.14)+star4(1.34,.48,.09)+star4(.1,1.42,.14)+star4(-.4,1.32,.05);
+    s+=crescent('mc2'+id,.95,.95,.42,38,.55)+star4(.7,.8,.15)+star4(-.95,-.98,.14)+star4(1.34,.48,.09)+star4(.1,1.42,.14)+star4(-.4,1.32,.05);
   }else if(k==='simple'){
     s+=`<circle r="1.2" fill="none" stroke="${GOLD}" stroke-width=".07"/><circle r="1.3" fill="none" stroke="${GOLD}" stroke-width=".02" opacity=".8"/>`;
     [0,90,180,270].forEach(a=>{const [x,y]=pol(1.3,a);s+=`<path transform="translate(${f2(x)} ${f2(y)}) rotate(${a+45})" d="M-.07 -.07 H.07 V.07 H-.07Z" fill="${GOLD}"/>`});
   }else{
     /* painted border, tinted via alpha (keeps antialiased edges) */
-    s+=`<filter id="bf${n.id}" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1"><feFlood flood-color="${col}" result="flood"/><feComposite in="flood" in2="SourceGraphic" operator="in"/></filter>`;
-    s+=`<image href="${BORDER_HREF}" x="${BORDER.x}" y="${BORDER.y}" width="${BORDER.w}" height="${BORDER.h}" preserveAspectRatio="none" filter="url(#bf${n.id})"/>`;
+    s+=`<filter id="bf${id}" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1"><feFlood flood-color="${col}" result="flood"/><feComposite in="flood" in2="SourceGraphic" operator="in"/></filter>`;
+    s+=`<image href="${BORDER_HREF}" x="${BORDER.x}" y="${BORDER.y}" width="${BORDER.w}" height="${BORDER.h}" preserveAspectRatio="none" filter="url(#bf${id})"/>`;
   }
   if(g){
     const gk=g==='latent'?.45:.9;
-    s=aura('gg'+n.id,GENE_C,2.15,gk*.55,g==='active'?'pulse':'')+s
+    s=aura('gg'+id,GENE_C,2.15,gk*.55,g==='active'?'pulse':'')+s
       +`<circle r="1.115" fill="none" stroke="${GENE_C}" stroke-width="${g==='latent'?.035:.055}" stroke-dasharray="0.002 .1" stroke-linecap="round" opacity="${g==='latent'?.6:1}"/>`;
   }
   if(k==='sun'||k==='moon'||k==='simple'){
@@ -362,9 +368,9 @@ function portraitInner(n,u){
   return `<rect x="-1" y="-1" width="2" height="2" fill="#0c0c0d"/><image href="${AV[n.id]}" x="-1" y="-1" width="2" height="2" preserveAspectRatio="xMidYMid slice"/>`}
 const DEFS_GOLD=`<linearGradient id="goldg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0d38d"/><stop offset=".5" stop-color="#c4a35a"/><stop offset="1" stop-color="#e4c37a"/></linearGradient>`;
 function frameSVG(n,col){ // card icon
-  const u='c'+n.id,E=EXT[frameKind(n)];
-  return `<svg viewBox="${-E} ${-E} ${2*E} ${2*E}" xmlns="${NS}"><defs>${DEFS_GOLD}<clipPath id="cl${u}"><circle r="1"/></clipPath></defs>
-   ${frameMarkup(n,col)}<g clip-path="url(#cl${u})">${portraitInner(n,u)}</g></svg>`}
+  const u='c'+n.id,E=EXT[frameKind(n)]*1.35; /* padded viewBox so the glow fades inside, no square clip */
+  return `<svg viewBox="${-E} ${-E} ${2*E} ${2*E}" overflow="visible" xmlns="${NS}"><defs>${DEFS_GOLD}<clipPath id="cl${u}"><circle r="1"/></clipPath></defs>
+   ${frameMarkup(n,col,u,u)}<g clip-path="url(#cl${u})">${portraitInner(n,u)}</g></svg>`}
 
 function wrapTag(txt, text, maxW){
   const measure=s=>{try{txt.textContent=s;const w=txt.getComputedTextLength();if(isFinite(w)&&w>0)return w}catch(e){} return s.length*7.4};
